@@ -1,14 +1,16 @@
 import { EgressClient, S3Upload, EncodedFileOutput, EncodedFileType } from 'livekit-server-sdk';
 
+const cleanEnv = (v) => (v ? String(v).trim().replace(/^['"]|['"]$/g, '') : '');
+
 export class CloudRecordingManager {
     constructor() {
         this.egressId = null;
         this.candidateId = null;
 
         this.egressClient = new EgressClient(
-            process.env.LIVEKIT_URL,
-            process.env.LIVEKIT_API_KEY,
-            process.env.LIVEKIT_API_SECRET
+            cleanEnv(process.env.LIVEKIT_URL),
+            cleanEnv(process.env.LIVEKIT_API_KEY),
+            cleanEnv(process.env.LIVEKIT_API_SECRET)
         );
 
         console.log("Cloud recording manager initialized");
@@ -16,14 +18,6 @@ export class CloudRecordingManager {
 
     /**
      * Start cloud recording for the entire room.
-     *
-     * S3 upload notes:
-     *  - `endpoint` must be the regional endpoint (e.g. https://s3.ap-south-1.amazonaws.com)
-     *    so LiveKit Egress routes to the right AWS region.
-     *  - `forcePathStyle: false` is REQUIRED for AWS S3.  When a custom endpoint is set,
-     *    LiveKit Egress defaults to path-style (s3.region.amazonaws.com/bucket/key).
-     *    AWS returns 301 PermanentRedirect for path-style on new buckets.
-     *    Virtual-hosted style (bucket.s3.region.amazonaws.com/key) works correctly.
      */
     async startRecording(roomName, candidateId, filename) {
         this.candidateId = candidateId;
@@ -33,14 +27,18 @@ export class CloudRecordingManager {
         console.log("=".repeat(60));
 
         try {
+            const accessKey = cleanEnv(process.env.S3_ACCESS_KEY || process.env.AWS_ACCESS_KEY);
+            const secretKey = cleanEnv(process.env.S3_SECRET_KEY || process.env.AWS_SECRET_KEY);
+            const bucket = cleanEnv(process.env.S3_BUCKET || process.env.AWS_BUCKET);
+            const region = cleanEnv(process.env.S3_REGION || process.env.AWS_REGION) || "us-east-1";
+
             let s3Upload = null;
-            if (process.env.S3_ACCESS_KEY && process.env.S3_SECRET_KEY && process.env.S3_BUCKET) {
-                const region = process.env.S3_REGION || "us-east-1";
+            if (accessKey && secretKey && bucket) {
                 s3Upload = new S3Upload({
-                    accessKey: process.env.S3_ACCESS_KEY,
-                    secret: process.env.S3_SECRET_KEY,
+                    accessKey,
+                    secretKey,
                     region,
-                    bucket: process.env.S3_BUCKET,
+                    bucket,
                 });
             }
 
@@ -63,7 +61,7 @@ export class CloudRecordingManager {
             console.log(`✓ Cloud recording started successfully`);
             console.log(`  Egress ID: ${this.egressId}`);
             console.log(`  Room: ${roomName}`);
-            console.log(`  S3 path: s3://${process.env.S3_BUCKET}/${basePath}`);
+            console.log(`  S3 path: s3://${bucket || 'default'}/${basePath}`);
             console.log("=".repeat(60));
 
             return egress;
@@ -94,11 +92,12 @@ export class CloudRecordingManager {
             console.log(`  Egress ID: ${this.egressId}`);
             console.log(`  Status: ${egress.status}`);
 
+            const bucket = cleanEnv(process.env.S3_BUCKET || process.env.AWS_BUCKET);
             console.log("=".repeat(60));
             console.log("📥 TO VERIFY YOUR RECORDING:");
             console.log("1. Go to LiveKit Cloud Console: https://cloud.livekit.io/");
             console.log(`2. Find recording with Egress ID: ${this.egressId}`);
-            console.log(`3. Or check S3 bucket: s3://${process.env.S3_BUCKET}/ai_interview/${this.candidateId}/`);
+            console.log(`3. Or check S3 bucket: s3://${bucket}/ai_interview/${this.candidateId}/`);
             console.log("=".repeat(60));
 
             return egress;

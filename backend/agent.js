@@ -80,24 +80,34 @@ export default defineAgent({
 
         // STEP 3: Extract candidate info from participant metadata
         let candidateId = participant.identity || 'unknown';
+        let candidateName = participant.name || candidateId;
         let jobRole = 'software_engineer';
+        let experienceLevel = 'mid';
+        let interviewDuration = 15;
+        let focusArea = '';
 
         if (participant.metadata) {
             try {
                 const meta = JSON.parse(participant.metadata);
                 candidateId = meta.candidate_id || candidateId;
+                candidateName = meta.candidate_name || candidateName;
                 jobRole = meta.job_role || jobRole;
+                experienceLevel = meta.experience_level || experienceLevel;
+                if (meta.interview_duration) {
+                    const parsed = Number(meta.interview_duration);
+                    if (Number.isFinite(parsed) && parsed > 0) interviewDuration = parsed;
+                }
+                focusArea = meta.focus_area || '';
             } catch (e) {
                 console.warn("Could not parse participant metadata, using defaults");
             }
         }
 
-        console.log(`Candidate: ${candidateId} | Role: ${jobRole} | Room: ${ctx.room.name}`);
+        console.log(`Candidate: ${candidateName} (${candidateId}) | Role: ${jobRole} | Level: ${experienceLevel} | Duration: ${interviewDuration}m | Room: ${ctx.room.name}`);
 
         // STEP 4: Setup session identifiers
         const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
         const uniqueSessionId = `session_${timestamp}`;
-        const interviewDuration = 30; // minutes
 
         const recorder = new CloudRecordingManager();
         const transcription = new TranscriptionHandler(`${candidateId}_${uniqueSessionId}`);
@@ -106,7 +116,12 @@ export default defineAgent({
         // IMPORTANT: Must use a Gemini Live API model (bidiGenerateContent).
         // "gemini-2.0-flash-exp" was deprecated; use the preview below.
         // SDK default (non-Vertex AI): "gemini-2.5-flash-native-audio-preview-12-2025"
-        const instructions = getInterviewPrompt(jobRole);
+        const instructions = getInterviewPrompt(jobRole, {
+            candidateName,
+            experienceLevel,
+            interviewDuration,
+            focusArea,
+        });
         const googleApiKey = resolveGoogleApiKey();
 
         const model = new google.beta.realtime.RealtimeModel({
@@ -128,9 +143,14 @@ export default defineAgent({
 
         // STEP 8: Cleanup handler
         let isCleaningUp = false;
+        let durationInterval = null;
         const handleCleanup = async () => {
             if (isCleaningUp) return;
             isCleaningUp = true;
+            if (durationInterval) {
+                clearInterval(durationInterval);
+                durationInterval = null;
+            }
 
             console.log("=".repeat(60));
             console.log("CLEANUP: Stopping recording and saving transcripts...");
@@ -244,6 +264,17 @@ export default defineAgent({
         try {
             await session.start({ agent, room: ctx.room });
             console.log("✅ Agent session started.");
+            if (ctx.room.localParticipant) {
+                await ctx.room.localParticipant.publishData(
+                    new TextEncoder().encode(JSON.stringify({
+                        type: "AGENT_READY",
+                        role: jobRole,
+                        experience_level: experienceLevel,
+                        duration_minutes: interviewDuration,
+                    })),
+                    { reliable: true, topic: "interview_status" }
+                );
+            }
         } catch (e) {
             console.error("❌ Failed to start agent session:", e);
             return;
@@ -272,17 +303,18 @@ export default defineAgent({
 
         // STEP 15: Auto-end interview after time limit
         const startTime = Date.now();
-        const interval = setInterval(async () => {
+        durationInterval = setInterval(async () => {
             const elapsed = (Date.now() - startTime) / 1000;
             if (elapsed >= interviewDuration * 60) {
                 console.log("⏰ Interview time limit reached");
+                clearInterval(durationInterval);
+                durationInterval = null;
                 try {
                     session.say("Thank you for your time! The interview has concluded. Have a great day!");
                 } catch (e) { /* ignore */ }
                 setTimeout(async () => {
                     await handleCleanup();
                     await ctx.room.disconnect();
-                    clearInterval(interval);
                 }, 5000);
             }
         }, 30000);

@@ -303,8 +303,29 @@ Important Guidelines:
 `,
 };
 
-export const getInterviewPrompt = (jobRole) => {
-    return INTERVIEW_PROMPTS[jobRole] || INTERVIEW_PROMPTS["software_engineer"];
+const LEVEL_GUIDANCE = {
+    junior: 'Candidate level: Junior (0-2 years). Focus on fundamentals, clarity of thought, willingness to learn, and practical project basics.',
+    mid: 'Candidate level: Mid-level (2-5 years). Probe hands-on architecture choices, trade-offs, debugging depth, and ownership.',
+    senior: 'Candidate level: Senior (5+ years). Challenge on system design at scale, reliability, leadership, mentorship, and architectural trade-offs.',
+};
+
+export const getInterviewPrompt = (jobRole, options = {}) => {
+    const basePrompt = INTERVIEW_PROMPTS[jobRole] || INTERVIEW_PROMPTS["software_engineer"];
+    const {
+        candidateName,
+        experienceLevel = 'mid',
+        interviewDuration = 15,
+        focusArea = '',
+    } = options;
+
+    const contextLines = [
+        candidateName ? `Candidate Name: ${candidateName} (address them naturally by first name).` : '',
+        LEVEL_GUIDANCE[experienceLevel] || LEVEL_GUIDANCE.mid,
+        `Target Interview Duration: ${interviewDuration} minutes. Pace your questions accordingly and keep spoken turns concise (2-4 sentences).`,
+        focusArea ? `Specific Focus Topics requested: ${focusArea}. Prioritize weaving these into your technical questions.` : '',
+    ].filter(Boolean);
+
+    return `${basePrompt}\n\nSession Context:\n- ${contextLines.join('\n- ')}\n`;
 };
 
 export const listAvailableRoles = () => {

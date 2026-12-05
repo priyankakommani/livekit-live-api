@@ -104,18 +104,21 @@ export class TranscriptionHandler {
      * Upload the transcript directly to S3 without using local files
      */
     async uploadTranscriptsToS3(candidateId, uniqueSessionId) {
-        const region = process.env.S3_REGION || 'ap-south-1';
-        const bucket = process.env.S3_BUCKET;
+        const clean = (v) => (v ? String(v).trim().replace(/^['"]|['"]$/g, '') : '');
+        const region = clean(process.env.S3_REGION || process.env.AWS_REGION) || 'us-east-1';
+        const bucket = clean(process.env.S3_BUCKET || process.env.AWS_BUCKET);
+        const accessKey = clean(process.env.S3_ACCESS_KEY || process.env.AWS_ACCESS_KEY);
+        const secretKey = clean(process.env.S3_SECRET_KEY || process.env.AWS_SECRET_KEY);
 
-        if (!bucket || !process.env.S3_ACCESS_KEY || !process.env.S3_SECRET_KEY) {
+        if (!bucket || !accessKey || !secretKey) {
             console.warn('S3 credentials not configured. Skipping transcript upload.');
             return null;
         }
 
         try {
             const s3Client = new AWS.S3({
-                accessKeyId: process.env.S3_ACCESS_KEY,
-                secretAccessKey: process.env.S3_SECRET_KEY,
+                accessKeyId: accessKey,
+                secretAccessKey: secretKey,
                 region,
             });
 
