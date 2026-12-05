@@ -27,8 +27,8 @@ const ROLE_LABELS = {
 
 const RECOMMENDATION_STYLES = {
     'Strong Hire': 'bg-emerald-50 border-emerald-200 text-emerald-700',
-    Hire: 'bg-sky-50 border-sky-200 text-sky-700',
-    'Lean Hire': 'bg-amber-50 border-amber-200 text-amber-700',
+    Hire: 'bg-teal-50 border-teal-200 text-teal-800',
+    'Lean Hire': 'bg-amber-50 border-amber-200 text-amber-800',
     'Needs Improvement': 'bg-red-50 border-red-200 text-red-700',
 };
 
@@ -38,7 +38,14 @@ function parseTranscriptTurns(text) {
     const turns = [];
     for (const block of blocks) {
         const trimmed = block.trim();
-        if (!trimmed || trimmed.startsWith('Interview Transcript') || trimmed.startsWith('Candidate ID:') || trimmed.startsWith('Egress ID:') || trimmed.startsWith('Generated:') || /^=+$/.test(trimmed)) {
+        if (
+            !trimmed ||
+            trimmed.startsWith('Interview Transcript') ||
+            trimmed.startsWith('Candidate ID:') ||
+            trimmed.startsWith('Egress ID:') ||
+            trimmed.startsWith('Generated:') ||
+            /^=+$/.test(trimmed)
+        ) {
             continue;
         }
         if (trimmed.startsWith('INTERVIEWER:')) {
@@ -69,7 +76,6 @@ const PostInterview = () => {
     const [evalError, setEvalError] = useState('');
     const [copied, setCopied] = useState(false);
 
-    // Interactive transcript filters
     const [searchQuery, setSearchQuery] = useState('');
     const [speakerFilter, setSpeakerFilter] = useState('all');
 
@@ -250,16 +256,16 @@ const PostInterview = () => {
     const strokeOffset = circumference - (Math.min(100, Math.max(0, score)) / 100) * circumference;
 
     return (
-        <div className="min-h-screen flex flex-col bg-slate-50">
-            {/* Daylight Header */}
-            <header className="border-b border-slate-200 bg-white/90 backdrop-blur-md sticky top-0 z-20 no-print">
-                <div className="max-w-6xl mx-auto px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-h-screen flex flex-col">
+            {/* Full-Width Top Header */}
+            <header className="border-b border-slate-200/90 bg-white/90 backdrop-blur-md sticky top-0 z-20 no-print">
+                <div className="w-full max-w-[1480px] mx-auto px-5 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-600 to-indigo-700 text-white flex items-center justify-center shadow-sm">
                             <CheckCircle2 className="w-4 h-4" />
                         </div>
                         <div>
-                            <div className="font-display font-bold text-sm text-slate-900">Interview Report & Recording</div>
+                            <div className="font-display font-bold text-sm text-slate-900">VoiceEval Executive Report</div>
                             <div className="text-[11px] text-slate-500">
                                 {sessionMeta.candidateName ? `${sessionMeta.candidateName} • ` : ''}
                                 {roleLabel}
@@ -272,13 +278,13 @@ const PostInterview = () => {
                         <button
                             type="button"
                             onClick={() => window.print()}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700"
                         >
                             <Printer className="w-3.5 h-3.5" /> Save / Print PDF
                         </button>
                         <Link
                             to="/"
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-semibold text-white transition-colors shadow-sm"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-teal-600 to-indigo-700 hover:from-teal-500 hover:to-indigo-600 text-xs font-semibold text-white shadow-sm"
                         >
                             <Home className="w-3.5 h-3.5" /> New Interview
                         </Link>
@@ -286,20 +292,20 @@ const PostInterview = () => {
                 </div>
             </header>
 
-            <main className="flex-1 max-w-6xl w-full mx-auto px-5 py-8 space-y-6">
-                {/* Summary Header Card */}
-                <div className="studio-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <main className="flex-1 w-full max-w-[1480px] mx-auto px-5 lg:px-8 py-6 space-y-6">
+                {/* Summary Header */}
+                <div className="studio-card rounded-3xl p-5 lg:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                        <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Candidate & Session ID</div>
-                        <div className="font-display font-bold text-lg text-slate-900 mt-0.5">
+                        <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Candidate &amp; Session ID</div>
+                        <div className="font-display font-bold text-xl text-slate-900 mt-0.5">
                             {sessionMeta.candidateName || 'Candidate'} — {roleLabel}
                         </div>
-                        <code className="text-xs font-mono text-indigo-600 mt-0.5 block break-all">{roomName || 'Loading...'}</code>
+                        <code className="text-xs font-mono text-teal-700 mt-0.5 block break-all">{roomName || 'Loading...'}</code>
                     </div>
                     <button
                         type="button"
                         onClick={handleCopyRoomId}
-                        className="no-print inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition-colors self-start sm:self-center"
+                        className="no-print inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 self-start sm:self-center"
                     >
                         {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                         {copied ? 'Copied!' : 'Copy Room ID'}
@@ -307,10 +313,10 @@ const PostInterview = () => {
                 </div>
 
                 {/* Automated AI Evaluation Scorecard */}
-                <section className="studio-card rounded-2xl p-6">
+                <section className="studio-card rounded-3xl p-6">
                     <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                         <div className="flex items-center gap-2.5">
-                            <Sparkles className="w-5 h-5 text-indigo-600" />
+                            <Sparkles className="w-5 h-5 text-teal-600" />
                             <h2 className="font-display text-lg font-bold text-slate-900">AI Hiring Scorecard</h2>
                         </div>
                         {transcriptText && (
@@ -318,7 +324,7 @@ const PostInterview = () => {
                                 type="button"
                                 disabled={evalLoading}
                                 onClick={() => triggerEvaluation(roomName, null, true)}
-                                className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 disabled:opacity-50"
+                                className="no-print inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 disabled:opacity-50"
                             >
                                 <RefreshCw className={`w-3.5 h-3.5 ${evalLoading ? 'animate-spin' : ''}`} />
                                 {evaluation ? 'Re-evaluate' : 'Generate Scorecard'}
@@ -328,7 +334,7 @@ const PostInterview = () => {
 
                     {evalLoading ? (
                         <div className="flex items-center gap-3 py-8 justify-center text-sm text-slate-500">
-                            <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+                            <Loader2 className="w-5 h-5 animate-spin text-teal-600" />
                             <span>Analyzing interview responses and building structured scorecard...</span>
                         </div>
                     ) : evalError ? (
@@ -341,8 +347,7 @@ const PostInterview = () => {
                     ) : evaluation ? (
                         <div className="space-y-6">
                             <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-                                {/* Circular Score Gauge */}
-                                <div className="md:col-span-4 studio-subcard rounded-xl p-5 flex items-center gap-4">
+                                <div className="md:col-span-4 studio-subcard rounded-2xl p-5 flex items-center gap-4">
                                     <div className="relative w-20 h-20 flex items-center justify-center shrink-0">
                                         <svg className="w-20 h-20 -rotate-90" viewBox="0 0 72 72">
                                             <circle cx="36" cy="36" r="30" stroke="#e2e8f0" strokeWidth="6" fill="none" />
@@ -350,7 +355,7 @@ const PostInterview = () => {
                                                 cx="36"
                                                 cy="36"
                                                 r="30"
-                                                stroke="#4f46e5"
+                                                stroke="#0f766e"
                                                 strokeWidth="6"
                                                 strokeLinecap="round"
                                                 fill="none"
@@ -389,14 +394,14 @@ const PostInterview = () => {
                                         const dim = evaluation.dimensions[key];
                                         if (!dim) return null;
                                         return (
-                                            <div key={key} className="studio-subcard rounded-xl p-4 space-y-2">
+                                            <div key={key} className="studio-subcard rounded-2xl p-4 space-y-2">
                                                 <div className="flex items-center justify-between text-xs">
                                                     <span className="font-semibold text-slate-800">{label}</span>
-                                                    <span className="font-mono font-semibold text-indigo-600">{dim.score}%</span>
+                                                    <span className="font-mono font-semibold text-teal-700">{dim.score}%</span>
                                                 </div>
                                                 <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
                                                     <div
-                                                        className="h-full bg-indigo-600 rounded-full"
+                                                        className="h-full bg-teal-600 rounded-full"
                                                         style={{ width: `${Math.min(100, Math.max(0, dim.score))}%` }}
                                                     />
                                                 </div>
@@ -408,15 +413,15 @@ const PostInterview = () => {
                             )}
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="rounded-xl p-4 bg-emerald-50/60 border border-emerald-200">
-                                    <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-2">Key Strengths</h3>
+                                <div className="rounded-2xl p-4 bg-emerald-50/70 border border-emerald-200">
+                                    <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2">Key Strengths</h3>
                                     <ul className="space-y-1.5 text-xs sm:text-sm text-slate-700 list-disc list-inside">
                                         {(evaluation.strengths || []).map((item, i) => (
                                             <li key={i}>{item}</li>
                                         ))}
                                     </ul>
                                 </div>
-                                <div className="rounded-xl p-4 bg-amber-50/60 border border-amber-200">
+                                <div className="rounded-2xl p-4 bg-amber-50/70 border border-amber-200">
                                     <h3 className="text-xs font-bold uppercase tracking-wider text-amber-800 mb-2">Areas to Improve</h3>
                                     <ul className="space-y-1.5 text-xs sm:text-sm text-slate-700 list-disc list-inside">
                                         {(evaluation.improvements || []).map((item, i) => (
@@ -433,13 +438,12 @@ const PostInterview = () => {
                     )}
                 </section>
 
-                {/* Video Recording + Interactive Transcript Explorer */}
+                {/* Full-Width Video Theater + Transcript Explorer */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    {/* Video Player */}
-                    <section className="lg:col-span-5 studio-card rounded-2xl p-6 flex flex-col space-y-4">
+                    <section className="lg:col-span-6 studio-card rounded-3xl p-6 flex flex-col space-y-4">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                                <Video className="w-4 h-4 text-indigo-600" />
+                                <Video className="w-4 h-4 text-teal-700" />
                                 <span>Cloud Video Recording</span>
                             </div>
                             <button
@@ -457,25 +461,25 @@ const PostInterview = () => {
                                     src={recordingData.recordingUrl}
                                     controls
                                     playsInline
-                                    className="w-full rounded-xl bg-slate-900 border border-slate-200 aspect-video"
+                                    className="w-full rounded-2xl bg-slate-900 border border-slate-200 aspect-video"
                                 />
                                 <a
                                     href={recordingData.recordingUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="no-print inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors"
+                                    className="no-print inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-indigo-700 hover:from-teal-500 hover:to-indigo-600 text-white text-sm font-semibold"
                                 >
                                     <Download className="w-4 h-4" /> Download MP4
                                 </a>
                             </div>
                         ) : loadingRecording && !pollTimedOut ? (
-                            <div className="flex-1 flex flex-col items-center justify-center py-10 text-center studio-subcard rounded-xl px-4">
+                            <div className="flex-1 flex flex-col items-center justify-center py-12 text-center studio-subcard rounded-2xl px-4">
                                 <RefreshCw className="w-6 h-6 text-amber-500 animate-spin mb-3" />
                                 <p className="text-sm font-semibold text-slate-800">Finalizing S3 Video...</p>
                                 <p className="text-xs text-slate-500 mt-1">LiveKit Egress uploads typically finish in 30–90 seconds.</p>
                             </div>
                         ) : (
-                            <div className="flex-1 flex flex-col items-center justify-center py-10 text-center studio-subcard rounded-xl px-4">
+                            <div className="flex-1 flex flex-col items-center justify-center py-12 text-center studio-subcard rounded-2xl px-4">
                                 <p className="text-sm font-semibold text-slate-700">Video not ready yet</p>
                                 <p className="text-xs text-slate-500 mt-1">Click Refresh in a moment or retrieve using your Room ID.</p>
                             </div>
@@ -491,11 +495,10 @@ const PostInterview = () => {
                         )}
                     </section>
 
-                    {/* Interactive Transcript Explorer */}
-                    <section className="lg:col-span-7 studio-card rounded-2xl p-6 flex flex-col">
+                    <section className="lg:col-span-6 studio-card rounded-3xl p-6 flex flex-col">
                         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                             <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                                <FileText className="w-4 h-4 text-emerald-600" />
+                                <FileText className="w-4 h-4 text-indigo-700" />
                                 <span>Interactive Transcript</span>
                             </div>
 
@@ -521,7 +524,6 @@ const PostInterview = () => {
                             )}
                         </div>
 
-                        {/* Search & Filter Controls */}
                         {parsedTurns.length > 0 && (
                             <div className="no-print flex flex-wrap items-center gap-2.5 mb-4">
                                 <div className="relative flex-1 min-w-[180px]">
@@ -531,7 +533,7 @@ const PostInterview = () => {
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
                                         placeholder="Search Q&A transcript..."
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-teal-600 focus:bg-white"
                                     />
                                 </div>
                                 <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
@@ -545,7 +547,7 @@ const PostInterview = () => {
                                             type="button"
                                             onClick={() => setSpeakerFilter(f.id)}
                                             className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
-                                                speakerFilter === f.id ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'
+                                                speakerFilter === f.id ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-600'
                                             }`}
                                         >
                                             {f.label}
@@ -556,22 +558,22 @@ const PostInterview = () => {
                         )}
 
                         {parsedTurns.length > 0 ? (
-                            <div className="flex-1 max-h-[420px] overflow-y-auto custom-scrollbar space-y-2.5 pr-1">
+                            <div className="flex-1 max-h-[440px] overflow-y-auto custom-scrollbar space-y-2.5 pr-1">
                                 {filteredTurns.length === 0 ? (
                                     <div className="py-10 text-center text-xs text-slate-400">No matching turns found.</div>
                                 ) : (
                                     filteredTurns.map((t, i) => (
                                         <div
                                             key={i}
-                                            className={`p-3 rounded-xl border text-xs sm:text-sm leading-relaxed ${
+                                            className={`p-3 rounded-2xl border text-xs sm:text-sm leading-relaxed ${
                                                 t.speaker === 'user'
                                                     ? 'bg-indigo-50/70 border-indigo-200 text-slate-900'
-                                                    : 'bg-slate-50 border-slate-200 text-slate-800'
+                                                    : 'bg-teal-50/50 border-teal-200/80 text-slate-800'
                                             }`}
                                         >
                                             <span
                                                 className={`text-[10px] font-bold uppercase tracking-wider block mb-1 ${
-                                                    t.speaker === 'user' ? 'text-indigo-700' : 'text-emerald-700'
+                                                    t.speaker === 'user' ? 'text-indigo-700' : 'text-teal-700'
                                                 }`}
                                             >
                                                 {t.speaker === 'user' ? 'Candidate' : 'AI Interviewer'}
@@ -582,11 +584,11 @@ const PostInterview = () => {
                                 )}
                             </div>
                         ) : transcriptText ? (
-                            <pre className="flex-1 max-h-[420px] overflow-y-auto custom-scrollbar studio-subcard rounded-xl p-4 text-xs text-slate-700 whitespace-pre-wrap font-sans leading-relaxed">
+                            <pre className="flex-1 max-h-[440px] overflow-y-auto custom-scrollbar studio-subcard rounded-2xl p-4 text-xs text-slate-700 whitespace-pre-wrap font-sans leading-relaxed">
                                 {transcriptText}
                             </pre>
                         ) : (
-                            <div className="flex-1 flex items-center justify-center py-12 text-center studio-subcard rounded-xl px-4 text-xs text-slate-500">
+                            <div className="flex-1 flex items-center justify-center py-12 text-center studio-subcard rounded-2xl px-4 text-xs text-slate-500">
                                 Waiting for transcript from your interview session...
                             </div>
                         )}

@@ -4,25 +4,31 @@
 
 @layer base {
   body {
-    background-color: #f8fafc;
+    background-color: #eef2f6;
     color: #0f172a;
     font-family: 'Inter', system-ui, sans-serif;
     background-image:
-      radial-gradient(ellipse 75% 45% at 50% -10%, rgba(79, 70, 229, 0.08), transparent),
-      radial-gradient(ellipse 55% 40% at 100% 100%, rgba(5, 150, 105, 0.05), transparent);
+      radial-gradient(circle at 12% 10%, rgba(13, 148, 136, 0.09), transparent 38%),
+      radial-gradient(circle at 88% 15%, rgba(67, 56, 202, 0.08), transparent 40%),
+      radial-gradient(circle at 50% 95%, rgba(14, 165, 233, 0.06), transparent 45%);
     min-height: 100vh;
   }
 }
 
 .studio-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 12px 32px -12px rgba(15, 23, 42, 0.08);
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(203, 213, 225, 0.85);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04), 0 18px 40px -18px rgba(15, 23, 42, 0.12);
 }
 
 .studio-subcard {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
+}
+
+.video-stage {
+  background: linear-gradient(145deg, #0f172a 0%, #162238 55%, #0f292e 100%);
+  box-shadow: 0 22px 50px -15px rgba(15, 23, 42, 0.35);
 }
 
 .custom-scrollbar::-webkit-scrollbar {
