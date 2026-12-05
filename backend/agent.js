@@ -186,7 +186,7 @@ export default defineAgent({
                     });
                     await ctx.room.localParticipant.publishData(
                         new TextEncoder().encode(payload),
-                        { topic: "interview_status" }
+                        { reliable: true, topic: "interview_status" }
                     );
                     console.log("✅ Sent INTERVIEW_ENDED to frontend.");
                 }
@@ -216,7 +216,19 @@ export default defineAgent({
             handleCleanup();
         });
 
-        // STEP 10: Transcript capture — user speech
+        // STEP 10: Track & state diagnostics + transcript capture — user speech
+        ctx.room.on(RoomEvent.TrackSubscribed, (track, publication, remoteParticipant) => {
+            console.log(`🎧 TrackSubscribed from ${remoteParticipant?.identity}: kind=${track?.kind} source=${publication?.source}`);
+        });
+
+        session.on('user_state_changed', (ev) => {
+            console.log(`🎙️ User state: ${ev?.oldState} -> ${ev?.newState}`);
+        });
+
+        session.on('agent_state_changed', (ev) => {
+            console.log(`🤖 Agent state: ${ev?.oldState} -> ${ev?.newState}`);
+        });
+
         session.on('user_input_transcribed', (ev) => {
             if (ev.transcript && ev.isFinal) {
                 console.log(`USER: ${ev.transcript}`);

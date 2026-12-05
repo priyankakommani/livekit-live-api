@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Room, RoomEvent, createLocalAudioTrack, createLocalVideoTrack } from 'livekit-client';
+import { Room, RoomEvent, Track, createLocalAudioTrack, createLocalVideoTrack } from 'livekit-client';
 import {
     AlertTriangle,
     Bot,
@@ -53,6 +53,7 @@ const InterviewRoom = () => {
     const [connectionError, setConnectionError] = useState('');
     const [agentJoined, setAgentJoined] = useState(false);
     const [aiSpeaking, setAiSpeaking] = useState(false);
+    const [userSpeaking, setUserSpeaking] = useState(false);
 
     const [isMicOn, setIsMicOn] = useState(false);
     const [isCamOn, setIsCamOn] = useState(false);
@@ -146,15 +147,23 @@ const InterviewRoom = () => {
             setMediaWarning('');
 
             try {
-                const audioOpts = {
+                const baseAudioOpts = {
                     echoCancellation: true,
                     noiseSuppression: true,
                     autoGainControl: true,
-                    ...(preferredDevices.audioDeviceId ? { deviceId: preferredDevices.audioDeviceId } : {}),
                 };
-                const audioTrack = await createLocalAudioTrack(audioOpts);
+                let audioTrack;
+                try {
+                    audioTrack = await createLocalAudioTrack({
+                        ...baseAudioOpts,
+                        ...(preferredDevices.audioDeviceId ? { deviceId: preferredDevices.audioDeviceId } : {}),
+                    });
+                } catch (deviceErr) {
+                    if (!preferredDevices.audioDeviceId) throw deviceErr;
+                    audioTrack = await createLocalAudioTrack(baseAudioOpts);
+                }
                 localTracksRef.current.push(audioTrack);
-                await currentRoom.localParticipant.publishTrack(audioTrack);
+                await currentRoom.localParticipant.publishTrack(audioTrack, { source: Track.Source.Microphone });
                 setIsMicOn(true);
             } catch (err) {
                 console.error('Microphone error:', err);
@@ -164,9 +173,15 @@ const InterviewRoom = () => {
 
             try {
                 const videoOpts = preferredDevices.videoDeviceId ? { deviceId: preferredDevices.videoDeviceId } : {};
-                const videoTrack = await createLocalVideoTrack(videoOpts);
+                let videoTrack;
+                try {
+                    videoTrack = await createLocalVideoTrack(videoOpts);
+                } catch (deviceErr) {
+                    if (!preferredDevices.videoDeviceId) throw deviceErr;
+                    videoTrack = await createLocalVideoTrack();
+                }
                 localTracksRef.current.push(videoTrack);
-                await currentRoom.localParticipant.publishTrack(videoTrack);
+                await currentRoom.localParticipant.publishTrack(videoTrack, { source: Track.Source.Camera });
                 if (localVideoRef.current) {
                     videoTrack.attach(localVideoRef.current);
                 }
@@ -217,8 +232,11 @@ const InterviewRoom = () => {
 
         newRoom.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
             if (!active) return;
-            const remoteSpeaking = speakers.some((p) => p.identity !== newRoom.localParticipant?.identity);
+            const localId = newRoom.localParticipant?.identity;
+            const remoteSpeaking = speakers.some((p) => p.identity !== localId);
+            const localSpeaking = Boolean(localId && speakers.some((p) => p.identity === localId));
             setAiSpeaking(remoteSpeaking);
+            setUserSpeaking(localSpeaking);
         });
 
         newRoom.on(RoomEvent.Disconnected, () => {
@@ -579,13 +597,20 @@ const InterviewRoom = () => {
                             )}
 
                             {/* Top-left candidate badge */}
-                            <div className="absolute top-4 left-4 flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/15 text-xs font-medium text-white">
+                            <div
+                                className={`absolute top-4 left-4 flex items-center gap-2 px-3 py-1.5 rounded-full backdrop-blur-md border text-xs font-medium text-white transition-all ${
+                                    userSpeaking && isMicOn
+                                        ? 'bg-emerald-600/85 border-emerald-300 shadow-lg shadow-emerald-950/30'
+                                        : 'bg-slate-950/70 border-white/15'
+                                }`}
+                            >
                                 {isMicOn ? (
-                                    <Mic className="w-3.5 h-3.5 text-emerald-400" />
+                                    <Mic className={`w-3.5 h-3.5 ${userSpeaking ? 'text-white animate-pulse' : 'text-emerald-400'}`} />
                                 ) : (
                                     <MicOff className="w-3.5 h-3.5 text-red-400" />
                                 )}
                                 <span>{meta.candidateName || 'You'}</span>
+                                {userSpeaking && isMicOn && <span className="text-[10px] text-emerald-100">• Speaking</span>}
                             </div>
 
                             <button

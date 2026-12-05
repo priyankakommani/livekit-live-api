@@ -36,7 +36,7 @@ export class CloudRecordingManager {
             if (accessKey && secretKey && bucket) {
                 s3Upload = new S3Upload({
                     accessKey,
-                    secretKey,
+                    secret: secretKey,
                     region,
                     bucket,
                 });
