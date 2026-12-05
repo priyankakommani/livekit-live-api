@@ -1,77 +1,157 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+    AlertCircle,
+    ArrowLeft,
     ArrowRight,
+    BarChart3,
     Briefcase,
     Camera,
+    Check,
     CheckCircle2,
     Clock,
+    Cloud,
+    Code2,
     Cpu,
+    Layers,
     Mic,
     MicOff,
+    Plus,
     Radio,
-    ShieldCheck,
+    Server,
     Sparkles,
     User,
     VideoOff,
-    AlertCircle,
 } from 'lucide-react';
 
 const ROLES = [
-    { id: 'software_engineer', label: 'Software Engineer', subtitle: 'DSA, system design & debugging' },
-    { id: 'frontend_developer', label: 'Frontend Developer', subtitle: 'React, CSS, web perf & a11y' },
-    { id: 'data_scientist', label: 'Data Scientist', subtitle: 'ML, statistics & experimentation' },
-    { id: 'product_manager', label: 'Product Manager', subtitle: 'Strategy, metrics & prioritization' },
-    { id: 'devops_engineer', label: 'DevOps Engineer', subtitle: 'CI/CD, cloud, Docker & K8s' },
+    {
+        id: 'software_engineer',
+        label: 'Software Engineer',
+        subtitle: 'DSA, system design & debugging',
+        icon: Code2,
+        accent: 'text-indigo-600 bg-indigo-50 border-indigo-200',
+        topics: ['Data Structures', 'System Design', 'REST APIs', 'Databases & SQL', 'Debugging', 'Concurrency'],
+        sampleQuestions: {
+            junior: 'Walk me through a project you built end-to-end and how you structured the backend APIs.',
+            mid: 'How would you design a rate-limited URL shortener handling high read traffic?',
+            senior: 'How do you eliminate cascading failures and ensure idempotency in distributed microservices?',
+        },
+    },
+    {
+        id: 'frontend_developer',
+        label: 'Frontend Developer',
+        subtitle: 'React, state, perf & accessibility',
+        icon: Layers,
+        accent: 'text-sky-600 bg-sky-50 border-sky-200',
+        topics: ['React Hooks', 'State Management', 'Web Performance', 'Responsive CSS', 'Accessibility', 'TypeScript'],
+        sampleQuestions: {
+            junior: 'How do React props and state differ, and when do you lift state up?',
+            mid: 'How do you diagnose and fix unnecessary re-renders and bundle bloat in a React SPA?',
+            senior: 'Design a real-time collaborative dashboard architecture with optimistic updates and offline resilience.',
+        },
+    },
+    {
+        id: 'data_scientist',
+        label: 'Data Scientist',
+        subtitle: 'ML models, stats & evaluation',
+        icon: BarChart3,
+        accent: 'text-emerald-600 bg-emerald-50 border-emerald-200',
+        topics: ['Feature Engineering', 'A/B Testing', 'Class Imbalance', 'Model Evaluation', 'Python & SQL', 'LLM Evaluation'],
+        sampleQuestions: {
+            junior: 'How do you choose between precision, recall, and ROC-AUC for a classification problem?',
+            mid: 'How do you handle severe class imbalance and data leakage during cross-validation?',
+            senior: 'Design an end-to-end experimentation and drift-monitoring pipeline for a live ranking model.',
+        },
+    },
+    {
+        id: 'product_manager',
+        label: 'Product Manager',
+        subtitle: 'Strategy, KPIs & prioritization',
+        icon: Briefcase,
+        accent: 'text-amber-600 bg-amber-50 border-amber-200',
+        topics: ['Prioritization', 'North Star Metrics', 'User Discovery', 'Go-to-Market', 'Trade-offs', 'Stakeholder Alignment'],
+        sampleQuestions: {
+            junior: 'How would you diagnose a sudden 15% drop in daily active users on an onboarding flow?',
+            mid: 'Tell me about a time you said no to a high-profile stakeholder request using user data.',
+            senior: 'How do you align engineering, growth, and monetization goals for a 0-to-1 AI product launch?',
+        },
+    },
+    {
+        id: 'devops_engineer',
+        label: 'DevOps Engineer',
+        subtitle: 'AWS, Docker, CI/CD & reliability',
+        icon: Server,
+        accent: 'text-violet-600 bg-violet-50 border-violet-200',
+        topics: ['AWS EC2 & S3', 'Docker', 'Kubernetes', 'CI/CD Pipelines', 'Nginx & TLS', 'Observability'],
+        sampleQuestions: {
+            junior: 'What happens under the hood when you reverse-proxy an app with Nginx and TLS?',
+            mid: 'How do you design a zero-downtime CI/CD deployment pipeline with fast rollback?',
+            senior: 'Walk through how you mitigate multi-AZ outages, noisy neighbors, and latency spikes in production.',
+        },
+    },
 ];
 
 const LEVELS = [
-    { id: 'junior', label: 'Junior', hint: '0–2 yrs' },
-    { id: 'mid', label: 'Mid-Level', hint: '2–5 yrs' },
-    { id: 'senior', label: 'Senior', hint: '5+ yrs' },
+    { id: 'junior', label: 'Junior', hint: '0–2 yrs', desc: 'Fundamentals, clarity & practical project walkthroughs' },
+    { id: 'mid', label: 'Mid-Level', hint: '2–5 yrs', desc: 'Architecture trade-offs, debugging & ownership' },
+    { id: 'senior', label: 'Senior', hint: '5+ yrs', desc: 'Scale, reliability, leadership & deep trade-offs' },
 ];
 
 const DURATIONS = [
-    { value: 5, label: '5 min', tag: 'Quick Demo' },
-    { value: 15, label: '15 min', tag: 'Standard' },
-    { value: 30, label: '30 min', tag: 'Full Loop' },
+    { value: 5, label: '5 min', tag: 'Quick Demo', rounds: 'Intro (1m) • Technical (3m) • Wrap-up (1m)' },
+    { value: 15, label: '15 min', tag: 'Standard', rounds: 'Intro (2m) • Core Tech (9m) • Behavioral (3m) • Q&A (1m)' },
+    { value: 30, label: '30 min', tag: 'Full Loop', rounds: 'Intro (3m) • Experience (7m) • Deep Dive (14m) • Behavioral (4m) • Q&A (2m)' },
+];
+
+const STEPS = [
+    { id: 1, title: 'Role & Topics' },
+    { id: 2, title: 'Loop & Preview' },
+    { id: 3, title: 'Audio & Video Check' },
 ];
 
 const Home = () => {
     const navigate = useNavigate();
     const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
-    const [formData, setFormData] = useState({
-        candidateName: '',
-        jobRole: 'software_engineer',
-        experienceLevel: 'mid',
-        interviewDuration: 15,
-        focusArea: '',
-    });
+    const [step, setStep] = useState(1);
+    const [candidateName, setCandidateName] = useState('');
+    const [jobRole, setJobRole] = useState('software_engineer');
+    const [selectedTopics, setSelectedTopics] = useState(['System Design', 'REST APIs', 'Debugging']);
+    const [customTopic, setCustomTopic] = useState('');
+    const [experienceLevel, setExperienceLevel] = useState('mid');
+    const [interviewDuration, setInterviewDuration] = useState(15);
 
     const [loading, setLoading] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
     const [backendHealth, setBackendHealth] = useState({ status: 'checking', livekit: false, s3: false, gemini: false });
 
-    // Pre-call device check state
+    // Pre-call Green Room state
     const [previewActive, setPreviewActive] = useState(false);
     const [previewError, setPreviewError] = useState('');
     const [hasCamera, setHasCamera] = useState(false);
     const [hasMic, setHasMic] = useState(false);
-    const [micLevel, setMicLevel] = useState(0);
+    const [audioDevices, setAudioDevices] = useState([]);
+    const [videoDevices, setVideoDevices] = useState([]);
+    const [selectedAudioId, setSelectedAudioId] = useState('');
+    const [selectedVideoId, setSelectedVideoId] = useState('');
+    const [spectrumBars, setSpectrumBars] = useState(new Array(14).fill(12));
 
     const previewVideoRef = useRef(null);
     const previewStreamRef = useRef(null);
     const audioCtxRef = useRef(null);
     const rafRef = useRef(null);
 
-    // Check backend API status on load
+    const activeRole = ROLES.find((r) => r.id === jobRole) || ROLES[0];
+    const activeDuration = DURATIONS.find((d) => d.value === interviewDuration) || DURATIONS[1];
+
+    // Health check
     useEffect(() => {
         let cancelled = false;
         const checkHealth = async () => {
             try {
                 const res = await fetch(`${API_BASE_URL}/health`);
-                if (!res.ok) throw new Error('Health check failed');
+                if (!res.ok) throw new Error('Health failed');
                 const data = await res.json();
                 if (!cancelled) {
                     setBackendHealth({
@@ -93,6 +173,24 @@ const Home = () => {
         };
     }, [API_BASE_URL]);
 
+    const handleRoleSelect = (roleObj) => {
+        setJobRole(roleObj.id);
+        setSelectedTopics(roleObj.topics.slice(0, 3));
+    };
+
+    const toggleTopic = (topic) => {
+        setSelectedTopics((prev) => (prev.includes(topic) ? prev.filter((t) => t !== topic) : [...prev, topic]));
+    };
+
+    const addCustomTopic = () => {
+        const clean = customTopic.trim();
+        if (!clean) return;
+        if (!selectedTopics.includes(clean)) {
+            setSelectedTopics((prev) => [...prev, clean]);
+        }
+        setCustomTopic('');
+    };
+
     const stopDevicePreview = () => {
         if (rafRef.current) {
             cancelAnimationFrame(rafRef.current);
@@ -110,26 +208,28 @@ const Home = () => {
             previewVideoRef.current.srcObject = null;
         }
         setPreviewActive(false);
-        setMicLevel(0);
+        setSpectrumBars(new Array(14).fill(12));
     };
 
     useEffect(() => {
         return () => stopDevicePreview();
     }, []);
 
-    const startDevicePreview = async () => {
+    const startDevicePreview = async (overrideAudioId = selectedAudioId, overrideVideoId = selectedVideoId) => {
         setPreviewError('');
         stopDevicePreview();
+
+        const audioConstraint = overrideAudioId ? { deviceId: { exact: overrideAudioId } } : true;
+        const videoConstraint = overrideVideoId ? { deviceId: { exact: overrideVideoId } } : true;
 
         try {
             let stream;
             let camOk = false;
             try {
-                stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: audioConstraint });
                 camOk = stream.getVideoTracks().length > 0;
             } catch {
-                // Fallback to audio-only if camera isn't present or blocked
-                stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+                stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: audioConstraint });
                 camOk = false;
             }
 
@@ -142,21 +242,37 @@ const Home = () => {
                 previewVideoRef.current.srcObject = stream;
             }
 
-            // Live mic level meter
+            // Populate device list after permission is granted
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const mics = devices.filter((d) => d.kind === 'audioinput');
+                const cams = devices.filter((d) => d.kind === 'videoinput');
+                setAudioDevices(mics);
+                setVideoDevices(cams);
+                if (!overrideAudioId && mics[0]?.deviceId) setSelectedAudioId(mics[0].deviceId);
+                if (!overrideVideoId && cams[0]?.deviceId) setSelectedVideoId(cams[0].deviceId);
+            } catch {
+                /* ignore enumerateDevices errors */
+            }
+
+            // 14-bar live voice spectrum
             if (stream.getAudioTracks().length > 0) {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 const ctx = new AudioCtx();
                 audioCtxRef.current = ctx;
                 const src = ctx.createMediaStreamSource(stream);
                 const analyser = ctx.createAnalyser();
-                analyser.fftSize = 256;
+                analyser.fftSize = 64;
                 src.connect(analyser);
                 const data = new Uint8Array(analyser.frequencyBinCount);
 
                 const tick = () => {
                     analyser.getByteFrequencyData(data);
-                    const avg = data.reduce((sum, val) => sum + val, 0) / data.length;
-                    setMicLevel(Math.min(100, Math.round((avg / 90) * 100)));
+                    const nextBars = Array.from({ length: 14 }, (_, idx) => {
+                        const val = data[idx + 1] || 0;
+                        return Math.max(12, Math.min(100, Math.round((val / 160) * 100)));
+                    });
+                    setSpectrumBars(nextBars);
                     rafRef.current = requestAnimationFrame(tick);
                 };
                 tick();
@@ -164,23 +280,30 @@ const Home = () => {
         } catch (err) {
             setPreviewError(
                 err?.name === 'NotAllowedError'
-                    ? 'Microphone permission was denied. Allow mic access in your browser address bar before starting.'
-                    : 'Could not access microphone/camera. Check that a mic is connected.'
+                    ? 'Microphone access was blocked. Allow microphone permission in your browser bar and click Test Again.'
+                    : 'Could not detect a microphone. Connect an audio input device and try again.'
             );
         }
     };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+    const goToStep = (targetStep) => {
         setErrorMsg('');
+        if (targetStep > 1 && !candidateName.trim()) {
+            setErrorMsg('Enter your full name first so the AI interviewer knows how to greet you.');
+            return;
+        }
+        setStep(targetStep);
+    };
 
-        const trimmedName = formData.candidateName.trim();
+    const handleStartInterview = async () => {
+        setErrorMsg('');
+        const trimmedName = candidateName.trim();
         if (!trimmedName) {
-            setErrorMsg('Please enter your full name to start.');
+            setStep(1);
+            setErrorMsg('Please enter your full name.');
             return;
         }
 
-        // Release preview tracks so LiveKit can acquire camera/mic cleanly
         stopDevicePreview();
         setLoading(true);
 
@@ -188,13 +311,18 @@ const Home = () => {
             const response = await fetch(`${API_BASE_URL}/api/interview/start`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ...formData, candidateName: trimmedName }),
+                body: JSON.stringify({
+                    candidateName: trimmedName,
+                    jobRole,
+                    experienceLevel,
+                    interviewDuration,
+                    focusArea: selectedTopics.join(', '),
+                }),
             });
 
             const data = await response.json();
-
             if (!response.ok || !data.success) {
-                setErrorMsg(data.error || 'Failed to start interview session.');
+                setErrorMsg(data.error || 'Could not start interview session.');
                 return;
             }
 
@@ -202,161 +330,301 @@ const Home = () => {
             localStorage.setItem(`interview_url_${data.sessionId}`, data.url);
             localStorage.setItem(`interview_room_${data.sessionId}`, data.roomName);
             localStorage.setItem(
+                `interview_devices_${data.sessionId}`,
+                JSON.stringify({ audioDeviceId: selectedAudioId, videoDeviceId: selectedVideoId })
+            );
+            localStorage.setItem(
                 `interview_meta_${data.sessionId}`,
                 JSON.stringify({
                     candidateName: data.candidateName || trimmedName,
-                    jobRole: data.jobRole || formData.jobRole,
-                    experienceLevel: data.experienceLevel || formData.experienceLevel,
-                    interviewDuration: data.interviewDuration || formData.interviewDuration,
+                    jobRole: data.jobRole || jobRole,
+                    experienceLevel: data.experienceLevel || experienceLevel,
+                    interviewDuration: data.interviewDuration || interviewDuration,
+                    focusTopics: selectedTopics,
                     roomName: data.roomName,
                     startedAt: Date.now(),
                 })
             );
 
             navigate(`/room/${data.sessionId}`);
-        } catch (error) {
-            console.error('Error starting session:', error);
-            setErrorMsg('Could not reach the backend server. Please verify the API is online.');
+        } catch (err) {
+            console.error('Start error:', err);
+            setErrorMsg('Failed to reach the backend server. Please verify the API is online.');
         } finally {
             setLoading(false);
         }
     };
 
-    const selectedRoleObj = ROLES.find((r) => r.id === formData.jobRole) || ROLES[0];
-
     return (
         <div className="min-h-screen flex flex-col">
-            {/* Top Studio Navigation */}
-            <header className="border-b border-white/[0.07] bg-zinc-950/60 backdrop-blur-md">
+            {/* Crisp Daylight Header */}
+            <header className="border-b border-slate-200/80 bg-white/85 backdrop-blur-md sticky top-0 z-20">
                 <div className="max-w-6xl mx-auto px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-indigo-400">
+                        <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-600/20">
                             <Sparkles className="w-4 h-4" />
                         </div>
                         <div>
-                            <div className="font-display font-bold text-base tracking-tight text-white">VoiceEval Studio</div>
-                            <div className="text-[11px] text-zinc-400">Real-Time AI Technical Interviewer</div>
+                            <div className="font-display font-bold text-base tracking-tight text-slate-900">VoiceEval</div>
+                            <div className="text-[11px] text-slate-500">Interactive AI Technical Interviewer</div>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2.5">
-                        <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-[11px] text-zinc-400 font-mono">
-                            LiveKit WebRTC • Gemini 2.5 • AWS S3
-                        </span>
-                        <div
-                            className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium border ${
-                                backendHealth.status === 'online'
-                                    ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
-                                    : backendHealth.status === 'checking'
-                                      ? 'bg-zinc-800 border-white/10 text-zinc-400'
-                                      : 'bg-red-500/10 border-red-500/25 text-red-300'
-                            }`}
-                        >
-                            <span
-                                className={`w-1.5 h-1.5 rounded-full ${
-                                    backendHealth.status === 'online'
-                                        ? 'bg-emerald-400'
-                                        : backendHealth.status === 'checking'
-                                          ? 'bg-zinc-400 animate-pulse'
-                                          : 'bg-red-400'
-                                }`}
-                            />
-                            {backendHealth.status === 'online'
-                                ? 'API Online'
+                    {/* Interactive Step Progress Pills */}
+                    <nav className="hidden md:flex items-center gap-2">
+                        {STEPS.map((s, idx) => {
+                            const isCurrent = step === s.id;
+                            const isDone = step > s.id;
+                            return (
+                                <React.Fragment key={s.id}>
+                                    <button
+                                        type="button"
+                                        onClick={() => goToStep(s.id)}
+                                        className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                                            isCurrent
+                                                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                                                : isDone
+                                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                                  : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100'
+                                        }`}
+                                    >
+                                        <span
+                                            className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                                                isCurrent
+                                                    ? 'bg-indigo-600 text-white'
+                                                    : isDone
+                                                      ? 'bg-emerald-600 text-white'
+                                                      : 'bg-slate-200 text-slate-600'
+                                            }`}
+                                        >
+                                            {isDone ? <Check className="w-2.5 h-2.5" /> : s.id}
+                                        </span>
+                                        {s.title}
+                                    </button>
+                                    {idx < STEPS.length - 1 && <div className="w-5 h-px bg-slate-200" />}
+                                </React.Fragment>
+                            );
+                        })}
+                    </nav>
+
+                    {/* Live Backend Health Badge */}
+                    <div
+                        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border ${
+                            backendHealth.status === 'online'
+                                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
                                 : backendHealth.status === 'checking'
-                                  ? 'Checking API...'
-                                  : 'API Offline'}
-                        </div>
+                                  ? 'bg-slate-100 border-slate-200 text-slate-600'
+                                  : 'bg-red-50 border-red-200 text-red-700'
+                        }`}
+                    >
+                        <span
+                            className={`w-2 h-2 rounded-full ${
+                                backendHealth.status === 'online'
+                                    ? 'bg-emerald-500'
+                                    : backendHealth.status === 'checking'
+                                      ? 'bg-slate-400 animate-pulse'
+                                      : 'bg-red-500'
+                            }`}
+                        />
+                        {backendHealth.status === 'online'
+                            ? 'LiveKit & AI Ready'
+                            : backendHealth.status === 'checking'
+                              ? 'Connecting...'
+                              : 'API Offline'}
                     </div>
                 </div>
             </header>
 
-            {/* Main Two-Column Studio */}
-            <main className="flex-1 max-w-6xl w-full mx-auto px-5 py-8 lg:py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                {/* Left: Configuration Form */}
-                <section className="lg:col-span-7 studio-card rounded-2xl p-6 sm:p-8">
-                    <div className="mb-6">
-                        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                            Configure Your Interview Session
-                        </h1>
-                        <p className="text-sm text-zinc-400 mt-1.5">
-                            Live voice conversation tailored to your target role, seniority level, and time budget—complete with cloud recording, transcript, and AI scorecard.
-                        </p>
+            {/* Main Interactive Studio */}
+            <main className="flex-1 max-w-6xl w-full mx-auto px-5 py-8 lg:py-10 grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+                {/* Left: 3-Step Interactive Setup */}
+                <section className="lg:col-span-7 studio-card rounded-2xl p-6 sm:p-8 animate-fade-in">
+                    {/* Mobile step bar */}
+                    <div className="flex md:hidden items-center justify-between mb-5 pb-4 border-b border-slate-100">
+                        {STEPS.map((s) => (
+                            <button
+                                key={s.id}
+                                type="button"
+                                onClick={() => goToStep(s.id)}
+                                className={`text-xs font-semibold px-2.5 py-1 rounded-lg ${
+                                    step === s.id ? 'bg-indigo-50 text-indigo-700' : 'text-slate-400'
+                                }`}
+                            >
+                                {s.id}. {s.title}
+                            </button>
+                        ))}
                     </div>
 
                     {errorMsg && (
-                        <div className="mb-5 flex items-start gap-2.5 p-3.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-300 text-sm">
+                        <div className="mb-5 flex items-start gap-2.5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
                             <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                             <span>{errorMsg}</span>
                         </div>
                     )}
 
-                    <form onSubmit={handleSubmit} className="space-y-5">
-                        {/* Candidate Name */}
-                        <div>
-                            <label className="text-xs font-medium uppercase tracking-wider text-zinc-400 flex items-center gap-1.5 mb-2">
-                                <User className="w-3.5 h-3.5 text-indigo-400" /> Candidate Name
-                            </label>
-                            <input
-                                type="text"
-                                required
-                                maxLength={80}
-                                className="w-full bg-zinc-950/70 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors"
-                                placeholder="e.g. Priyanka Kommani"
-                                value={formData.candidateName}
-                                onChange={(e) => setFormData({ ...formData, candidateName: e.target.value })}
-                            />
-                        </div>
+                    {/* STEP 1: Profile & Role */}
+                    {step === 1 && (
+                        <div className="space-y-6 animate-fade-in">
+                            <div>
+                                <span className="text-xs font-semibold uppercase tracking-wider text-indigo-600">Step 1 of 3</span>
+                                <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-1">
+                                    {candidateName.trim()
+                                        ? `Welcome, ${candidateName.trim().split(' ')[0]} — pick your track`
+                                        : 'Set up your AI mock interview'}
+                                </h1>
+                                <p className="text-sm text-slate-500 mt-1">
+                                    Select a role and customize focus topics. The AI interviewer adapts questions dynamically to your choices.
+                                </p>
+                            </div>
 
-                        {/* Target Role */}
-                        <div>
-                            <label className="text-xs font-medium uppercase tracking-wider text-zinc-400 flex items-center gap-1.5 mb-2">
-                                <Briefcase className="w-3.5 h-3.5 text-indigo-400" /> Target Role
-                            </label>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                {ROLES.map((role) => {
-                                    const active = formData.jobRole === role.id;
-                                    return (
-                                        <button
-                                            key={role.id}
-                                            type="button"
-                                            onClick={() => setFormData({ ...formData, jobRole: role.id })}
-                                            className={`text-left p-3 rounded-xl border transition-all ${
-                                                active
-                                                    ? 'bg-indigo-500/12 border-indigo-400/50 text-white'
-                                                    : 'bg-zinc-950/50 border-white/[0.07] text-zinc-300 hover:border-white/15'
-                                            }`}
-                                        >
-                                            <div className="text-sm font-semibold">{role.label}</div>
-                                            <div className="text-[11px] text-zinc-400 mt-0.5">{role.subtitle}</div>
-                                        </button>
-                                    );
-                                })}
+                            <div>
+                                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5 mb-2">
+                                    <User className="w-3.5 h-3.5 text-indigo-600" /> Full Name
+                                </label>
+                                <input
+                                    type="text"
+                                    maxLength={80}
+                                    className="w-full bg-white border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+                                    placeholder="e.g. Priyanka Kommani"
+                                    value={candidateName}
+                                    onChange={(e) => setCandidateName(e.target.value)}
+                                />
+                            </div>
+
+                            <div>
+                                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5 block">
+                                    Interview Track
+                                </label>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    {ROLES.map((role) => {
+                                        const Icon = role.icon;
+                                        const active = jobRole === role.id;
+                                        return (
+                                            <button
+                                                key={role.id}
+                                                type="button"
+                                                onClick={() => handleRoleSelect(role)}
+                                                className={`text-left p-3.5 rounded-xl border transition-all flex items-start gap-3 ${
+                                                    active
+                                                        ? 'bg-indigo-50/70 border-indigo-500 ring-1 ring-indigo-500/30 shadow-sm'
+                                                        : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
+                                                }`}
+                                            >
+                                                <div className={`p-2 rounded-lg border shrink-0 ${role.accent}`}>
+                                                    <Icon className="w-4 h-4" />
+                                                </div>
+                                                <div>
+                                                    <div className="text-sm font-semibold text-slate-900">{role.label}</div>
+                                                    <div className="text-[11px] text-slate-500 mt-0.5">{role.subtitle}</div>
+                                                </div>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            {/* Interactive Topic Chips */}
+                            <div>
+                                <div className="flex items-center justify-between mb-2">
+                                    <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                        Interactive Focus Topics
+                                    </label>
+                                    <span className="text-[11px] text-slate-400">Click to toggle</span>
+                                </div>
+                                <div className="flex flex-wrap gap-2 mb-3">
+                                    {Array.from(new Set([...activeRole.topics, ...selectedTopics])).map((topic) => {
+                                        const isOn = selectedTopics.includes(topic);
+                                        return (
+                                            <button
+                                                key={topic}
+                                                type="button"
+                                                onClick={() => toggleTopic(topic)}
+                                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
+                                                    isOn
+                                                        ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm'
+                                                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300'
+                                                }`}
+                                            >
+                                                {isOn && <Check className="w-3 h-3" />}
+                                                {topic}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                <div className="flex gap-2">
+                                    <input
+                                        type="text"
+                                        maxLength={40}
+                                        value={customTopic}
+                                        onChange={(e) => setCustomTopic(e.target.value)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') {
+                                                e.preventDefault();
+                                                addCustomTopic();
+                                            }
+                                        }}
+                                        placeholder="Add custom topic (e.g. GraphQL, Redis)..."
+                                        className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={addCustomTopic}
+                                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
+                                    >
+                                        <Plus className="w-3.5 h-3.5" /> Add
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="pt-2 flex justify-end">
+                                <button
+                                    type="button"
+                                    onClick={() => goToStep(2)}
+                                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-all"
+                                >
+                                    Customize Pace & Preview <ArrowRight className="w-4 h-4" />
+                                </button>
                             </div>
                         </div>
+                    )}
 
-                        {/* Level + Duration Row */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {/* STEP 2: Level, Duration & Interactive Question Preview */}
+                    {step === 2 && (
+                        <div className="space-y-6 animate-fade-in">
                             <div>
-                                <label className="text-xs font-medium uppercase tracking-wider text-zinc-400 flex items-center gap-1.5 mb-2">
-                                    <Cpu className="w-3.5 h-3.5 text-indigo-400" /> Seniority Level
+                                <span className="text-xs font-semibold uppercase tracking-wider text-indigo-600">Step 2 of 3</span>
+                                <h2 className="font-display text-2xl font-bold text-slate-900 mt-1">
+                                    Calibrate Difficulty & Duration
+                                </h2>
+                                <p className="text-sm text-slate-500 mt-1">
+                                    Adjust expectations and preview how the AI interviewer will structure your session.
+                                </p>
+                            </div>
+
+                            <div>
+                                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5 mb-2.5">
+                                    <Cpu className="w-3.5 h-3.5 text-indigo-600" /> Seniority Level
                                 </label>
-                                <div className="grid grid-cols-3 gap-2">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                     {LEVELS.map((lvl) => {
-                                        const active = formData.experienceLevel === lvl.id;
+                                        const active = experienceLevel === lvl.id;
                                         return (
                                             <button
                                                 key={lvl.id}
                                                 type="button"
-                                                onClick={() => setFormData({ ...formData, experienceLevel: lvl.id })}
-                                                className={`py-2 px-2 rounded-xl border text-center transition-all ${
+                                                onClick={() => setExperienceLevel(lvl.id)}
+                                                className={`p-3.5 rounded-xl border text-left transition-all ${
                                                     active
-                                                        ? 'bg-indigo-500/15 border-indigo-400/50 text-white'
-                                                        : 'bg-zinc-950/50 border-white/[0.07] text-zinc-400 hover:text-zinc-200'
+                                                        ? 'bg-indigo-50/70 border-indigo-500 ring-1 ring-indigo-500/30'
+                                                        : 'bg-white border-slate-200 hover:border-slate-300'
                                                 }`}
                                             >
-                                                <div className="text-xs font-semibold">{lvl.label}</div>
-                                                <div className="text-[10px] text-zinc-500">{lvl.hint}</div>
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-sm font-semibold text-slate-900">{lvl.label}</span>
+                                                    <span className="text-[11px] font-mono text-indigo-600">{lvl.hint}</span>
+                                                </div>
+                                                <p className="text-[11px] text-slate-500 mt-1 leading-snug">{lvl.desc}</p>
                                             </button>
                                         );
                                     })}
@@ -364,151 +632,271 @@ const Home = () => {
                             </div>
 
                             <div>
-                                <label className="text-xs font-medium uppercase tracking-wider text-zinc-400 flex items-center gap-1.5 mb-2">
-                                    <Clock className="w-3.5 h-3.5 text-indigo-400" /> Duration
+                                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5 mb-2.5">
+                                    <Clock className="w-3.5 h-3.5 text-emerald-600" /> Session Duration
                                 </label>
-                                <div className="grid grid-cols-3 gap-2">
+                                <div className="grid grid-cols-3 gap-2.5">
                                     {DURATIONS.map((d) => {
-                                        const active = formData.interviewDuration === d.value;
+                                        const active = interviewDuration === d.value;
                                         return (
                                             <button
                                                 key={d.value}
                                                 type="button"
-                                                onClick={() => setFormData({ ...formData, interviewDuration: d.value })}
-                                                className={`py-2 px-2 rounded-xl border text-center transition-all ${
+                                                onClick={() => setInterviewDuration(d.value)}
+                                                className={`p-3.5 rounded-xl border text-center transition-all ${
                                                     active
-                                                        ? 'bg-emerald-500/15 border-emerald-400/50 text-white'
-                                                        : 'bg-zinc-950/50 border-white/[0.07] text-zinc-400 hover:text-zinc-200'
+                                                        ? 'bg-emerald-50/70 border-emerald-500 ring-1 ring-emerald-500/30'
+                                                        : 'bg-white border-slate-200 hover:border-slate-300'
                                                 }`}
                                             >
-                                                <div className="text-xs font-semibold">{d.label}</div>
-                                                <div className="text-[10px] text-zinc-500">{d.tag}</div>
+                                                <div className="text-base font-bold text-slate-900">{d.label}</div>
+                                                <div className="text-[11px] font-medium text-emerald-700">{d.tag}</div>
                                             </button>
                                         );
                                     })}
                                 </div>
                             </div>
-                        </div>
 
-                        {/* Optional Focus Topics */}
-                        <div>
-                            <label className="text-xs font-medium uppercase tracking-wider text-zinc-400 mb-2 block">
-                                Focus Topics <span className="normal-case text-zinc-500">(optional)</span>
-                            </label>
-                            <input
-                                type="text"
-                                maxLength={240}
-                                className="w-full bg-zinc-950/70 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors"
-                                placeholder="e.g. React hooks, Node.js APIs, AWS EC2, system design"
-                                value={formData.focusArea}
-                                onChange={(e) => setFormData({ ...formData, focusArea: e.target.value })}
-                            />
-                        </div>
+                            {/* Live AI Prompt Preview Box */}
+                            <div className="studio-subcard rounded-xl p-4 space-y-2.5">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                                        <Sparkles className="w-3.5 h-3.5 text-indigo-600" /> Sample Question Preview
+                                    </span>
+                                    <span className="text-[11px] font-mono text-slate-500">{activeDuration.rounds}</span>
+                                </div>
+                                <p className="text-sm text-slate-800 italic bg-white border border-slate-200 rounded-lg p-3">
+                                    “{activeRole.sampleQuestions[experienceLevel]}”
+                                </p>
+                            </div>
 
-                        <button
-                            type="submit"
-                            disabled={loading || backendHealth.status === 'offline'}
-                            className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3.5 px-5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-indigo-950/50 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            {loading ? (
-                                <span className="animate-pulse">Creating LiveKit Room...</span>
-                            ) : (
-                                <>
-                                    Join Interview Room <ArrowRight className="w-4 h-4" />
-                                </>
+                            <div className="pt-2 flex items-center justify-between">
+                                <button
+                                    type="button"
+                                    onClick={() => goToStep(1)}
+                                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium text-slate-700"
+                                >
+                                    <ArrowLeft className="w-4 h-4" /> Back
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        goToStep(3);
+                                        if (!previewActive) startDevicePreview();
+                                    }}
+                                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm"
+                                >
+                                    Check Mic & Camera <ArrowRight className="w-4 h-4" />
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* STEP 3: Interactive Green Room */}
+                    {step === 3 && (
+                        <div className="space-y-5 animate-fade-in">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <span className="text-xs font-semibold uppercase tracking-wider text-emerald-600">Step 3 of 3</span>
+                                    <h2 className="font-display text-2xl font-bold text-slate-900 mt-1">Green Room Check</h2>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => (previewActive ? stopDevicePreview() : startDevicePreview())}
+                                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors ${
+                                        previewActive
+                                            ? 'bg-red-50 border-red-200 text-red-700 hover:bg-red-100'
+                                            : 'bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100'
+                                    }`}
+                                >
+                                    {previewActive ? 'Stop Preview' : 'Test Mic & Camera'}
+                                </button>
+                            </div>
+
+                            {/* Video Preview Box (dark only inside actual video viewport) */}
+                            <div className="relative aspect-video rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 flex items-center justify-center">
+                                <video
+                                    ref={previewVideoRef}
+                                    autoPlay
+                                    playsInline
+                                    muted
+                                    className={`w-full h-full object-cover transform scale-x-[-1] ${
+                                        previewActive && hasCamera ? 'block' : 'hidden'
+                                    }`}
+                                />
+
+                                {(!previewActive || !hasCamera) && (
+                                    <div className="text-center px-6 text-slate-300">
+                                        <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center mx-auto mb-3">
+                                            {previewActive ? <VideoOff className="w-5 h-5" /> : <Camera className="w-5 h-5" />}
+                                        </div>
+                                        <p className="text-sm font-medium">
+                                            {previewActive ? 'No camera detected — voice-only mode ready' : 'Starting camera & mic check...'}
+                                        </p>
+                                    </div>
+                                )}
+
+                                {/* Live 14-Bar Spectrum Meter */}
+                                {previewActive && (
+                                    <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-slate-950/75 backdrop-blur-md border border-white/10">
+                                        <div className="flex items-center gap-2 text-xs text-white font-medium">
+                                            {hasMic ? (
+                                                <Mic className="w-4 h-4 text-emerald-400" />
+                                            ) : (
+                                                <MicOff className="w-4 h-4 text-red-400" />
+                                            )}
+                                            <span>{hasMic ? 'Speak to test mic' : 'Mic unavailable'}</span>
+                                        </div>
+                                        <div className="flex items-end gap-1 h-5">
+                                            {spectrumBars.map((height, idx) => (
+                                                <span
+                                                    key={idx}
+                                                    style={{ height: `${height}%` }}
+                                                    className="w-1 rounded-full bg-emerald-400 transition-all duration-75"
+                                                />
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Device Selector Dropdowns */}
+                            {(audioDevices.length > 0 || videoDevices.length > 0) && (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    {audioDevices.length > 0 && (
+                                        <div>
+                                            <label className="text-[11px] font-semibold text-slate-500 mb-1 block">Microphone</label>
+                                            <select
+                                                value={selectedAudioId}
+                                                onChange={(e) => {
+                                                    setSelectedAudioId(e.target.value);
+                                                    startDevicePreview(e.target.value, selectedVideoId);
+                                                }}
+                                                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
+                                            >
+                                                {audioDevices.map((d, i) => (
+                                                    <option key={d.deviceId || i} value={d.deviceId}>
+                                                        {d.label || `Microphone ${i + 1}`}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    )}
+                                    {videoDevices.length > 0 && (
+                                        <div>
+                                            <label className="text-[11px] font-semibold text-slate-500 mb-1 block">Camera</label>
+                                            <select
+                                                value={selectedVideoId}
+                                                onChange={(e) => {
+                                                    setSelectedVideoId(e.target.value);
+                                                    startDevicePreview(selectedAudioId, e.target.value);
+                                                }}
+                                                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
+                                            >
+                                                {videoDevices.map((d, i) => (
+                                                    <option key={d.deviceId || i} value={d.deviceId}>
+                                                        {d.label || `Camera ${i + 1}`}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    )}
+                                </div>
                             )}
-                        </button>
-                    </form>
+
+                            {previewError && (
+                                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                                    {previewError}
+                                </div>
+                            )}
+
+                            <div className="pt-2 flex items-center justify-between gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        stopDevicePreview();
+                                        goToStep(2);
+                                    }}
+                                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium text-slate-700"
+                                >
+                                    <ArrowLeft className="w-4 h-4" /> Back
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={loading || backendHealth.status === 'offline'}
+                                    onClick={handleStartInterview}
+                                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition-all disabled:opacity-50"
+                                >
+                                    {loading ? (
+                                        <span className="animate-pulse">Connecting to Room...</span>
+                                    ) : (
+                                        <>
+                                            Enter Interview Room <ArrowRight className="w-4 h-4" />
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </section>
 
-                {/* Right: Green Room Device Check & Session Summary */}
-                <aside className="lg:col-span-5 space-y-5">
-                    <div className="studio-card rounded-2xl p-6">
-                        <div className="flex items-center justify-between mb-4">
+                {/* Right: Live Session Blueprint Card */}
+                <aside className="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
+                    <div className="studio-card rounded-2xl p-6 space-y-5">
+                        <div className="flex items-center justify-between pb-4 border-b border-slate-100">
                             <div>
-                                <h2 className="font-display font-semibold text-base text-white">Pre-Call Audio & Video Check</h2>
-                                <p className="text-xs text-zinc-400">Verify your mic & camera before entering the room</p>
+                                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                    Live Session Blueprint
+                                </div>
+                                <div className="font-display font-bold text-lg text-slate-900 mt-0.5">
+                                    {candidateName.trim() || 'Candidate Session'}
+                                </div>
                             </div>
-                            <button
-                                type="button"
-                                onClick={previewActive ? stopDevicePreview : startDevicePreview}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                                    previewActive
-                                        ? 'bg-red-500/10 border-red-500/25 text-red-300 hover:bg-red-500/20'
-                                        : 'bg-white/5 border-white/10 text-zinc-200 hover:bg-white/10'
-                                }`}
-                            >
-                                {previewActive ? 'Stop Test' : 'Test Mic & Cam'}
-                            </button>
-                        </div>
-
-                        <div className="relative aspect-video rounded-xl overflow-hidden bg-zinc-950 border border-white/[0.08] flex items-center justify-center">
-                            <video
-                                ref={previewVideoRef}
-                                autoPlay
-                                playsInline
-                                muted
-                                className={`w-full h-full object-cover transform scale-x-[-1] ${
-                                    previewActive && hasCamera ? 'block' : 'hidden'
-                                }`}
-                            />
-
-                            {(!previewActive || !hasCamera) && (
-                                <div className="flex flex-col items-center text-center px-6">
-                                    <div className="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 mb-3">
-                                        {previewActive ? <VideoOff className="w-5 h-5" /> : <Camera className="w-5 h-5" />}
-                                    </div>
-                                    <p className="text-xs text-zinc-400">
-                                        {previewActive
-                                            ? 'No camera detected — voice-only mode is ready.'
-                                            : 'Click "Test Mic & Cam" to preview video and test your microphone.'}
-                                    </p>
-                                </div>
-                            )}
-
-                            {previewActive && (
-                                <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-black/70 backdrop-blur-md border border-white/10">
-                                    <div className="flex items-center gap-2 text-[11px] text-zinc-200">
-                                        {hasMic ? <Mic className="w-3.5 h-3.5 text-emerald-400" /> : <MicOff className="w-3.5 h-3.5 text-red-400" />}
-                                        <span>Mic Input</span>
-                                    </div>
-                                    <div className="flex-1 max-w-[140px] h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-                                        <div
-                                            className="h-full bg-emerald-400 transition-all duration-75"
-                                            style={{ width: `${micLevel}%` }}
-                                        />
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-
-                        {previewError && (
-                            <p className="mt-3 text-xs text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg p-2.5">
-                                {previewError}
-                            </p>
-                        )}
-                    </div>
-
-                    {/* Session Architecture & Flow Summary */}
-                    <div className="studio-card rounded-2xl p-6 space-y-3.5">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Selected Loop</span>
-                            <span className="text-xs font-mono text-indigo-300">
-                                {selectedRoleObj.label} • {formData.experienceLevel} • {formData.interviewDuration}m
+                            <span className="px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold">
+                                {interviewDuration} min
                             </span>
                         </div>
-                        <div className="space-y-2.5 pt-1 border-t border-white/[0.06] text-xs text-zinc-300">
-                            <div className="flex items-start gap-2.5">
-                                <Radio className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
-                                <span>Ultra-low latency duplex audio powered by LiveKit WebRTC & Gemini Native Audio.</span>
+
+                        <div className="space-y-3 text-sm">
+                            <div className="flex items-center justify-between">
+                                <span className="text-slate-500">Track</span>
+                                <span className="font-semibold text-slate-900">{activeRole.label}</span>
                             </div>
-                            <div className="flex items-start gap-2.5">
-                                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                                <span>Live Q&A transcription synced over Data Channels and archived to AWS S3.</span>
+                            <div className="flex items-center justify-between">
+                                <span className="text-slate-500">Level</span>
+                                <span className="font-semibold text-slate-900 capitalize">{experienceLevel}</span>
                             </div>
-                            <div className="flex items-start gap-2.5">
-                                <ShieldCheck className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
-                                <span>Automated post-interview AI scorecard, video playback, and transcript export.</span>
+                            <div>
+                                <span className="text-slate-500 text-xs block mb-2">Active Focus Areas</span>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {selectedTopics.length > 0 ? (
+                                        selectedTopics.map((t) => (
+                                            <span
+                                                key={t}
+                                                className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-[11px] font-medium"
+                                            >
+                                                {t}
+                                            </span>
+                                        ))
+                                    ) : (
+                                        <span className="text-xs text-slate-400">General role assessment</span>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="pt-4 border-t border-slate-100 space-y-2.5 text-xs text-slate-600">
+                            <div className="flex items-center gap-2.5">
+                                <Radio className="w-4 h-4 text-indigo-600 shrink-0" />
+                                <span>Real-time WebRTC audio with Gemini Native Live API</span>
+                            </div>
+                            <div className="flex items-center gap-2.5">
+                                <Cloud className="w-4 h-4 text-emerald-600 shrink-0" />
+                                <span>Automatic cloud recording & transcript archive to AWS S3</span>
+                            </div>
+                            <div className="flex items-center gap-2.5">
+                                <CheckCircle2 className="w-4 h-4 text-sky-600 shrink-0" />
+                                <span>Instant AI hiring scorecard generated right after call</span>
                             </div>
                         </div>
                     </div>

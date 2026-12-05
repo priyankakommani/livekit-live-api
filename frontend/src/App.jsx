@@ -7,7 +7,7 @@ import PostInterview from './PostInterview';
 function App() {
     return (
         <Router>
-            <div className="min-h-screen text-zinc-100">
+            <div className="min-h-screen text-slate-900">
                 <Routes>
                     <Route path="/" element={<Home />} />
                     <Route path="/room/:sessionId" element={<InterviewRoom />} />

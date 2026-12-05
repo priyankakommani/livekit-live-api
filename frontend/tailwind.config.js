@@ -12,19 +12,22 @@ export default {
                 mono: ['"JetBrains Mono"', 'monospace'],
             },
             colors: {
-                surface: '#111218',
-                panel: '#161822',
-                primary: '#6366f1',
-                secondary: '#10b981',
+                primary: '#4f46e5',
+                secondary: '#059669',
             },
             animation: {
                 'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-                'wave': 'wave 1.2s ease-in-out infinite',
+                'wave': 'wave 1s ease-in-out infinite',
+                'fade-in': 'fadeIn 0.25s ease-out forwards',
             },
             keyframes: {
                 wave: {
-                    '0%, 100%': { transform: 'scaleY(0.35)' },
+                    '0%, 100%': { transform: 'scaleY(0.32)' },
                     '50%': { transform: 'scaleY(1)' },
+                },
+                fadeIn: {
+                    '0%': { opacity: '0', transform: 'translateY(6px)' },
+                    '100%': { opacity: '1', transform: 'translateY(0)' },
                 },
             },
         },
