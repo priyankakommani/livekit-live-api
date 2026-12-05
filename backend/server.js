@@ -413,6 +413,8 @@ app.get('/api/recording/:roomName', async (req, res) => {
             evaluation: session?.evaluation || null,
             session: session
                 ? {
+                      sessionId: session.sessionId,
+                      roomName: session.roomName,
                       candidateName: session.candidateName,
                       jobRole: session.jobRole,
                       experienceLevel: session.experienceLevel,

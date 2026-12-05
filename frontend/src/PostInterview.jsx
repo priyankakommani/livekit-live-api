@@ -165,7 +165,10 @@ const PostInterview = () => {
                 const data = await res.json();
                 if (cancelled) return;
 
-                if (data.session) setSessionMeta((prev) => ({ ...prev, ...data.session }));
+                if (data.session) {
+                    setSessionMeta((prev) => ({ ...prev, ...data.session }));
+                    if (data.session.roomName) setRoomName(data.session.roomName);
+                }
                 if (data.transcriptText) setTranscriptText(data.transcriptText);
                 if (data.evaluation && !evaluation) {
                     setEvaluation(data.evaluation);

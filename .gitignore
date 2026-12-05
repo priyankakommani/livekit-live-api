@@ -78,6 +78,7 @@ docs/_build/
 *.json
 !package.json
 !package-lock.json
+!vercel.json
 service-account-*.json
 
 # Backup files
